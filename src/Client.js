@@ -1540,20 +1540,20 @@ class Client extends EventEmitter {
     /**
      * Returns the contact ID's profile picture URL, if privacy settings allow it
      * @param {string} contactId the whatsapp user's ID
-     * @returns {Promise<string>}
+     * @returns {Promise<string|undefined>}
      */
     async getProfilePicUrl(contactId) {
-        const profilePic = await this.pupPage.evaluate(async contactId => {
+        return await this.pupPage.evaluate(async contactId => {
             try {
                 const chatWid = window.Store.WidFactory.createWid(contactId);
-                return await window.Store.ProfilePic.requestProfilePicFromServer(chatWid);
-            } catch (err) {
-                if(err.name === 'ServerStatusCodeError') return undefined;
-                throw err;
+                const pictures = window.Store.ProfilePicThumb;
+                const picture = pictures.get(chatWid) || await pictures.find(chatWid);
+
+                return picture?.eurl;
+            } catch {
+                return undefined;
             }
         }, contactId);
-        
-        return profilePic ? profilePic.eurl : undefined;
     }
 
     /**
